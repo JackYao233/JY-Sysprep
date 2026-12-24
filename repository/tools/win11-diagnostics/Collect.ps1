@@ -72,6 +72,14 @@ $profileRegistry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\Current
 $profilesRoot = [Environment]::ExpandEnvironmentVariables($profileRegistry.ProfilesDirectory)
 $profileFolders = Get-ChildItem -LiteralPath $profilesRoot -Directory -Force -ErrorAction SilentlyContinue
 $logIndex = 0
+$commonLogs = Join-Path $env:ProgramData 'JY Sysprep\Logs'
+if (Test-Path -LiteralPath $commonLogs) {
+    $target = Join-Path $reportPath 'AppLogs-ProgramData'
+    New-Item -ItemType Directory -Path $target | Out-Null
+    $commonLogs | Out-File -LiteralPath (Join-Path $target 'source.txt') -Encoding utf8
+    Get-ChildItem -LiteralPath $commonLogs -Filter '*.log' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 5 |
+        Copy-Item -Destination $target -ErrorAction Continue
+}
 foreach ($profileFolder in $profileFolders) {
     $appLogs = Join-Path $profileFolder.FullName 'Desktop\JY Sysprep Logs'
     if (Test-Path -LiteralPath $appLogs) {

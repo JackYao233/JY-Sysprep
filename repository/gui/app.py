@@ -2,9 +2,13 @@ import queue
 import threading
 import sys
 import tkinter as tk
-from tkinter import ttk, messagebox
+from dataclasses import fields
+from pathlib import Path
+from tkinter import ttk, messagebox, filedialog
 
 from core.version import APP_NAME, DISPLAY_VERSION as VERSION
+from core.log_paths import log_directory
+from core.logger import logger
 from gui.styles import BG, CARD_BG, PRIMARY, TEXT, FONT_BUTTON, FONT_STRONG, setup_fonts
 from gui.page_welcome import WelcomePage
 from gui.page_basic import BasicPage
@@ -12,6 +16,9 @@ from gui.page_locale import LocalePage
 from gui.page_oobe import OOBEPage
 from gui.page_account import AccountPage
 from gui.page_confirm import ConfirmPage
+from sysprep.settings_file import load_settings, location_note, save_settings
+
+SETTINGS_FILES = [("JY 配置方案", "*.json"), ("所有文件", "*.*")]
 
 
 class SysprepWizardApp:
@@ -39,7 +46,7 @@ class SysprepWizardApp:
             width = min(820, max(680, self.root.winfo_screenwidth() - 60))
             height = min(760, max(440, self.root.winfo_screenheight() - 100))
             x = max(0, (self.root.winfo_screenwidth() - width) // 2)
-            y = max(0, (self.root.winfo_screenheight() - height) // 2)
+            y = max(0, (self.root.winfo_screenheight() - height - 80) // 2)     # keep the buttons above the taskbar
             self.root.geometry("{}x{}+{}+{}".format(width, height, x, y))
             self._setup_styles()
             self._build_ui()
@@ -92,13 +99,18 @@ class SysprepWizardApp:
         self._canvas_window = self.canvas.create_window((0, 0), window=self.page_container, anchor="nw")
         self.page_container.bind("<Configure>", lambda event: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
         self.canvas.bind("<Configure>", lambda event: self.canvas.itemconfigure(self._canvas_window, width=event.width))
+        self._create_pages()
+
+    def _create_pages(self):
         self._pages_list = [
             WelcomePage(self.page_container, self.context, self.preflight),
-            BasicPage(self.page_container, self.config),
-            LocalePage(self.page_container, self.config),
+            BasicPage(self.page_container, self.config, getattr(self.context, "regional_settings", None),
+                      on_import=self._import_settings),
+            LocalePage(self.page_container, self.config, getattr(self.context, "regional_settings", None)),
             OOBEPage(self.page_container, self.config, self.context),
             AccountPage(self.page_container, self.config),
-            ConfirmPage(self.page_container, self.config, self.context, on_execute=self._execute),
+            ConfirmPage(self.page_container, self.config, self.context, on_execute=self._execute,
+                        on_save=self._save_settings),
         ]
 
     def _scroll(self, event):
@@ -137,6 +149,46 @@ class SysprepWizardApp:
             if self._save_current():
                 self._show_page(index)
 
+    def _import_settings(self):
+        if self.busy or self.execution_started:
+            return
+        path = filedialog.askopenfilename(parent=self.root, title="导入配置方案", filetypes=SETTINGS_FILES)
+        if not path:
+            return
+        try:
+            loaded, notes = load_settings(path, self.config, self.context)
+        except (OSError, ValueError) as error:
+            messagebox.showerror("没有导入", "{}\n当前设置没有改动。".format(error), parent=self.root)
+            return
+        # A file never decides between a rehearsal and a real sealing run.
+        loaded.test_only = self._pages_list[1].var_test_only.get()
+        for field in fields(loaded):                        # the pages and the finish step share this object
+            setattr(self.config, field.name, getattr(loaded, field.name))
+        logger.info("已导入配置方案：%s", path)
+        for page in self._pages_list:
+            page.destroy()
+        self._create_pages()
+        self._show_page(1)
+        lines = ["设置已填入，请逐页核对后再执行。"] + notes + [location_note(path, self.config)]
+        messagebox.showinfo("已导入配置方案", "\n\n".join(line for line in lines if line), parent=self.root)
+
+    def _save_settings(self):
+        if self.busy:
+            return
+        folder = str(Path(sys.executable).parent) if getattr(sys, "frozen", False) else None
+        path = filedialog.asksaveasfilename(parent=self.root, title="保存配置方案", filetypes=SETTINGS_FILES,
+                                            defaultextension=".json", initialfile="JY Sysprep 配置方案.json", initialdir=folder)
+        if not path:
+            return
+        try:
+            saved = save_settings(path, self.config, self.context)
+        except (OSError, ValueError) as error:
+            messagebox.showerror("没有保存", str(error), parent=self.root)
+            return
+        logger.info("已保存配置方案：%s", saved)
+        lines = ["已保存到：\n{}".format(saved), "方案里没有账户密码，也不记录测试模式。", location_note(saved, self.config)]
+        messagebox.showinfo("已保存配置方案", "\n\n".join(line for line in lines if line), parent=self.root)
+
     def _next(self):
         if self.current_index < len(self._pages_list) - 1:
             self._go_to(self.current_index + 1)
@@ -161,6 +213,7 @@ class SysprepWizardApp:
         for button in self.nav_buttons + [self.btn_prev, self.btn_next, self.btn_tui]:
             button.configure(state="disabled")
         self._pages_list[-1].btn_execute.configure(state="disabled")
+        self._pages_list[-1].btn_save.configure(state="disabled")
 
     def _execute(self):
         if self.busy or self.execution_started or self.current_index != len(self._pages_list) - 1:
@@ -204,12 +257,13 @@ class SysprepWizardApp:
             self.root.after(100, self._poll_result)
             return
         self.busy = False
+        self._pages_list[-1].btn_save.configure(state="normal")
         if success:
             message = "测试应答文件已生成：\n{}".format(result or "请查看控制台输出") if self.config.test_only else "Sysprep 已返回，详细信息请查看日志。"
             self._pages_list[-1].set_status(message)
             messagebox.showinfo("执行完成", message, parent=self.root)
         else:
-            message = "执行失败：{}\n请查看控制台或桌面的 JY Sysprep Logs。\n请排查后重新运行程序。".format(result)
+            message = "执行失败：{}\n请查看控制台或日志目录：{}\n请排查后重新运行程序。".format(result, log_directory())
             self._pages_list[-1].set_status(message)
             messagebox.showerror("执行失败", message, parent=self.root)
 

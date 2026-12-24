@@ -3,12 +3,13 @@ import shutil
 import tempfile
 
 from core.logger import logger
+from core.log_paths import log_directory
 from sysprep.paths import windows_directory
 
 
 def collect_sysprep_logs(windir=None, destination_root=None):
     windows = Path(windir) if windir is not None else windows_directory()
-    root = Path(destination_root) if destination_root is not None else Path.home() / "Desktop"
+    root = Path(destination_root) if destination_root is not None else log_directory()
     try:
         root.mkdir(parents=True, exist_ok=True)
         destination = Path(tempfile.mkdtemp(prefix="SysprepLogs_", dir=str(root)))

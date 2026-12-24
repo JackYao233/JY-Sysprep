@@ -1,13 +1,10 @@
 import logging
 import os
 from datetime import datetime
+from core.log_paths import log_directory
 
 
-LOG_DIR = os.path.join(
-    os.path.expanduser("~"),
-    "Desktop",
-    "JY Sysprep Logs"
-)
+LOG_DIR = str(log_directory())
 
 
 def _setup_logger():
@@ -27,7 +24,7 @@ def _setup_logger():
 
     try:
         os.makedirs(LOG_DIR, exist_ok=True)
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         file_handler = logging.FileHandler(
             os.path.join(LOG_DIR, f"jy_sysprep_{timestamp}.log"),
             encoding="utf-8"
@@ -38,6 +35,7 @@ def _setup_logger():
         )
         file_handler.setFormatter(file_fmt)
         log.addHandler(file_handler)
+        log.info("运行日志目录：%s", LOG_DIR)
     except Exception:
         log.warning("无法创建文件日志处理器，仅使用控制台输出。")
 

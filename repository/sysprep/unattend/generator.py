@@ -7,6 +7,7 @@ from sysprep.paths import sysprep_directory
 
 UNATTEND_NAMESPACE = "urn:schemas-microsoft-com:unattend"
 _COMPONENT_ATTRS = {"publicKeyToken": "31bf3856ad364e35", "language": "neutral", "versionScope": "nonSxS"}
+BACKGROUND_MARKER = "JY deployment background: "
 
 
 def _architecture(context):
@@ -61,12 +62,22 @@ def _indent(element, level=0):
         element.tail = padding
 
 
-def create_xml(context, config):
+def create_xml(context, config, desktop_background=None, setup_background_id=None):
     architecture = _architecture(context)
     root = ET.Element("unattend", {"xmlns": UNATTEND_NAMESPACE, "xmlns:wcm": "http://schemas.microsoft.com/WMIConfig/2002/State", "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance"})
+    if config.setup_background_path:
+        if not setup_background_id:
+            raise ValueError("部署背景辅助程序尚未准备。")
+        # A comment, not a setting: it only tells JY's own sealing step which
+        # staged folder belongs to this answer file. Windows Setup runs nothing
+        # for the image from the answer file, so the image can never make the
+        # specialize pass fail. The image is started by the one-boot entry.
+        root.append(ET.Comment(" {}{} ".format(BACKGROUND_MARKER, setup_background_id)))
     specialize = ET.SubElement(root, "settings", {"pass": "specialize"})
     specialize_shell = _component(specialize, "Microsoft-Windows-Shell-Setup", architecture)
     _text(specialize_shell, "ComputerName", config.computer_name)
+    if config.copy_profile:
+        _text(specialize_shell, "CopyProfile", "true")
     if config.owner:
         _text(specialize_shell, "RegisteredOwner", config.owner)
     if config.organization:
@@ -88,16 +99,38 @@ def create_xml(context, config):
     _text(shell, "TimeZone", config.time_zone)
     if config.uses_local_account():
         _add_local_account(shell, config)
+    if config.wallpaper_path:
+        if not desktop_background:
+            raise ValueError("指定壁纸尚未校验或准备。")
+        themes = ET.SubElement(shell, "Themes")
+        _text(themes, "ThemeName", "JY Sysprep Custom")
+        _text(themes, "DesktopBackground", desktop_background)
     _indent(root)
     return '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(root, encoding="unicode")
 
 
 def generate(context, config):
-    xml = create_xml(context, config)
+    desktop_background = None
+    if config.wallpaper_path:
+        from sysprep.wallpaper import prepare_wallpaper
+        desktop_background = prepare_wallpaper(config.wallpaper_path, test_only=config.test_only)
+    setup_background_id = None
+    if config.setup_background_path:
+        from sysprep.setup_background import prepare_background
+        setup_background_id = prepare_background(config.setup_background_path, test_only=config.test_only)
+    if config.test_only and config.uses_local_account():
+        # The desktop copy is only for review, and CopyProfile would hand the
+        # Administrator desktop to every new user: never put the password in it.
+        from dataclasses import replace
+        from sysprep.answer_file import TEST_PASSWORD
+        config = replace(config, admin_password=TEST_PASSWORD)
+    xml = create_xml(context, config, desktop_background, setup_background_id)
+    if config.test_only and config.uses_local_account():
+        xml = xml.replace("?>\n", "?>\n<!-- 测试文件：账户密码已替换为占位文字，请勿用于实际部署。 -->\n", 1)
     if config.test_only:
         safe_family = "".join(char if char.isalnum() else "-" for char in context.family).strip("-")
         target = Path.home() / "Desktop" / f"JY-Sysprep-{safe_family}-unattend.xml"
     else:
         target = sysprep_directory() / "unattend.xml"
-    write_unattend(xml, target)
+    write_unattend(xml, target, private=not config.test_only)
     return str(target)

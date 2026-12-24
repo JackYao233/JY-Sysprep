@@ -16,7 +16,7 @@ from types import ModuleType
 import uuid
 from xml.etree import ElementTree as ET
 
-from sysprep.execution_record import write_record, process_alive
+from sysprep.execution_record import read_record, write_record, process_alive
 from sysprep.paths import system_executable
 from utils.system_process import run_system_command
 
@@ -148,7 +148,7 @@ def stage_job(mode="oobe", action="quit", answer=None, identifier=None, probe=Fa
 def wait_job(folder, startup_timeout=90):
     started = time.monotonic()
     while True:
-        status = json.loads((folder / "status.json").read_text(encoding="utf-8"))
+        status = read_record(folder / "status.json")
         if status["stage"] == "failed":
             raise RuntimeError("后台任务失败：{}；日志：{}".format(status.get("error"), folder / "worker.log"))
         if status["stage"] in TERMINAL:

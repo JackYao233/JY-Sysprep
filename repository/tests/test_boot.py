@@ -134,6 +134,12 @@ class ExecutionTests(unittest.TestCase):
         record_patch = patch.object(executor, "ExecutionRecord")
         self.record_factory = record_patch.start()
         self.addCleanup(record_patch.stop)
+        # No answer file exists here: no background image and no account password.
+        for target, value in (("sysprep.setup_background_early.staged_plan", None),
+                              ("sysprep.answer_file.has_credentials", False)):
+            patcher = patch(target, return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def run_flow(self, multiboot=True, action="reboot", repair_error=None, sysprep_error=None, stamps=None):
         plan = SimpleNamespace(multiboot=multiboot, backup_directory=Path("test-backup"))

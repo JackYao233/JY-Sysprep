@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -33,6 +34,30 @@ class ExecutionRecordTests(unittest.TestCase):
             self.assertEqual([item[0] for item in pending], [interrupted.path])
             self.assertEqual(json.loads(interrupted.path.read_text())["stage"], "sysprep_running")
             self.assertFalse(interrupted.path.with_suffix(".tmp").exists())
+
+    def test_record_survives_a_concurrent_reader(self):
+        """The launcher polls status.json while the worker replaces it."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "status.json"
+            records.write_record(path, {"n": 0})
+            held = path.open(encoding="utf-8")
+            timer = threading.Timer(0.4, held.close)
+            timer.start()
+            records.write_record(path, {"n": 1})
+            timer.join()
+            self.assertEqual(records.read_record(path), {"n": 1})
+
+    def test_permanently_denied_record_still_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "status.json"
+            records.write_record(path, {"n": 0})
+            clock = iter(range(0, 1000, 4))
+            with path.open(encoding="utf-8"), \
+                    patch.object(records.time, "monotonic", side_effect=lambda: next(clock)), \
+                    patch.object(records.time, "sleep"):
+                with self.assertRaises(PermissionError):
+                    records.write_record(path, {"n": 1})
+            self.assertEqual(records.read_record(path), {"n": 0})
 
     def test_failure_keeps_failed_stage_and_error(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(records, "record_root", return_value=Path(folder)):

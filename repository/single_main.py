@@ -25,7 +25,7 @@ def runtime_self_test():
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if dll_directory() != before:
         raise RuntimeError("DLL search path was not restored")
-    report = {"build": "Alpha 0.5 single EXE candidate 3", "python": sys.version.split()[0],
+    report = {"build": "Alpha 0.6", "python": sys.version.split()[0],
               "systemCommandPassed": result.returncode == 0, "dllSearchRestored": True,
               "windowsVersionOutput": result.stdout.decode("oem", errors="replace").strip(),
               "sysprepExecuted": False, "bcdReadOrModified": False}
@@ -34,7 +34,20 @@ def runtime_self_test():
     report.update(check_gui())
     report.update(check_execution_lifetime())
     report["loadedLibraries"] = loaded_libraries()
+    from osdetect.regional import read_regional_settings
+    from sysprep.config import SysprepConfig
+    settings = read_regional_settings()
+    report["regionalDefaults"] = settings["defaults"]
+    report["regionalOptionCounts"] = {name: len(values) for name, values in settings["choices"].items()}
+    report["regionalWarnings"] = settings["warnings"]
+    report["regionalCheckPassed"] = not settings["warnings"]
+    config = SysprepConfig.from_regional_settings(settings)
+    report.update(testModeDefault=config.test_only, copyProfileDefault=config.copy_profile,
+                  hideOnlineAccountsDefault=config.hide_online_accounts)
+    report.update(disableSpotlightDefault=config.disable_spotlight, defaultWallpaperConfigured=bool(config.wallpaper_path))
+    report["setupBackgroundDefaultOff"] = not bool(config.setup_background_path)
     print(json.dumps(report, indent=2, ensure_ascii=True))
+    return 0 if report["regionalCheckPassed"] else 1
 
 
 def worker_power_action(action):
@@ -81,7 +94,7 @@ def run():
     sys._jy_embedded_worker = os.path.join(sys._MEIPASS, "JY Sysprep Worker.exe")
     from main import run_application
     sys._jy_worker_capable = True
-    run_application(display_version="Alpha 0.5 single EXE candidate 3")
+    run_application(display_version="Alpha 0.6")
 
 
 if __name__ == "__main__":

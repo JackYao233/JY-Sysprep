@@ -14,7 +14,7 @@ import sys
 import time
 from types import ModuleType
 
-from sysprep.execution_record import write_record, process_alive
+from sysprep.execution_record import read_record, write_record, process_alive
 from sysprep.paths import system_executable, windows_directory
 from sysprep.system_job import common_appdata, private_job_directory, file_hash, execution_mutex, task_name
 from utils.system_process import run_system_command, system_dll_search, clean_child_environment
@@ -70,11 +70,13 @@ def independent_environment(environment, bundle):
     return result
 
 
-def stage_job(mode="oobe", action="quit", answer=None, identifier=None, probe=False):
+def stage_job(mode="oobe", action="quit", answer=None, identifier=None, probe=False, require_multiboot=True):
     if mode not in ("oobe", "audit") or action not in ("quit", "reboot", "shutdown"):
         raise ValueError("Invalid execution options")
     if probe and action != "quit":
         raise ValueError("A probe cannot request a power action")
+    if type(require_multiboot) is not bool:
+        raise ValueError("Invalid boot condition")
     if not getattr(sys, "frozen", False):
         raise RuntimeError("独立进程需要使用打包程序。")
     identity = administrator_identity()
@@ -88,10 +90,11 @@ def stage_job(mode="oobe", action="quit", answer=None, identifier=None, probe=Fa
     shutil.copyfile(str(helper), str(folder / "worker.exe"))
     job = {"schema": 2, "executionContext": "administrator", "kind": "probe" if probe else "deployment",
            "mode": mode, "completionAction": action, "identifier": identifier,
+           "requireMultiboot": require_multiboot,
            "createdUtc": datetime.utcnow().isoformat(timespec="microseconds") + "Z",
            "workerHash": file_hash(folder / "worker.exe"), "windowsDirectory": str(windows_directory()),
            "issuerSid": identity["workerSid"], "issuerSession": identity["workerSession"],
-           "launcherInJob": identity["processInJob"]}
+           "launcherInJob": identity["processInJob"], "launcherBundle": sys._MEIPASS}
     if not probe:
         shutil.copyfile(str(answer), str(folder / "unattend.xml"))
         job["answerHash"] = file_hash(folder / "unattend.xml")
@@ -131,7 +134,7 @@ def wait_job(folder, process, startup_timeout=60, show_progress=False):
     started = time.monotonic()
     last_stage = None
     while True:
-        status = json.loads((folder / "status.json").read_text(encoding="utf-8"))
+        status = read_record(folder / "status.json")
         stage = status.get("stage")
         if show_progress and stage != last_stage:
             print(json.dumps({"stage": stage, "jobDirectory": str(folder)}, ensure_ascii=True), flush=True)
@@ -142,7 +145,7 @@ def wait_job(folder, process, startup_timeout=60, show_progress=False):
             return status
         if process.poll() is not None:
             # The last atomic status write may have happened after our read.
-            final = json.loads((folder / "status.json").read_text(encoding="utf-8"))
+            final = read_record(folder / "status.json")
             if final.get("stage") in TERMINAL:
                 return final
             raise RuntimeError("执行进程已退出（{}），未确认完成；请提供 status.json、bootstrap.log、worker.log：{}".format(
@@ -154,8 +157,8 @@ def wait_job(folder, process, startup_timeout=60, show_progress=False):
         time.sleep(0.5)
 
 
-def dispatch_and_wait(mode, action, answer, identifier):
-    folder, process = stage_job(mode, action, answer, identifier)
+def dispatch_and_wait(mode, action, answer, identifier, require_multiboot=True):
+    folder, process = stage_job(mode, action, answer, identifier, require_multiboot=require_multiboot)
     logging.getLogger("JY Sysprep").info("管理员独立执行进程：%s", folder)
     return wait_job(folder, process)
 
@@ -169,6 +172,8 @@ def validate_job(folder, identity):
         raise ValueError("Invalid administrator job schema")
     if job.get("kind") not in ("probe", "deployment"):
         raise ValueError("Invalid job kind")
+    if type(job.get("requireMultiboot", True)) is not bool:
+        raise ValueError("Invalid boot condition")
     if job.get("mode") not in ("audit", "oobe") or job.get("completionAction") not in ("quit", "shutdown", "reboot"):
         raise ValueError("Invalid job options")
     if job["kind"] == "probe" and job["completionAction"] != "quit":
@@ -191,13 +196,35 @@ def validate_job(folder, identity):
 
 def deployment_body(folder, job, progress):
     from sysprep.status import check_audit_mode
-    from sysprep.preflight import run_preflight
+    from sysprep.preflight import run_preflight, failure_summary
     from sysprep.executor import run_sysprep
-    if not check_audit_mode() or not run_preflight(str(folder / "unattend.xml"))["passed"]:
-        raise RuntimeError("审核模式或封装预检未通过。")
+    from sysprep.setup_background_early import staged_plan
+    from sysprep.answer_file import has_credentials
+    if not check_audit_mode():
+        raise RuntimeError("当前不在审核模式，停止封装。")
+    latest = run_preflight(str(folder / "unattend.xml"))
+    if not latest["passed"]:
+        raise RuntimeError("封装预检未通过。{}".format(failure_summary(latest)))
+    # Only our validated image entry, or an answer file whose password must be
+    # deleted after sealing, permits a single-system job. Existing multiboot-only
+    # jobs keep requiring the original boot conditions.
+    background = staged_plan(folder / "unattend.xml")
+    require_multiboot = job.get("requireMultiboot", True)
+    if not require_multiboot and background is None and not has_credentials(folder / "unattend.xml"):
+        raise RuntimeError("单系统独立执行缺少已校验的提前背景入口或需要清理的账户密码。")
     return run_sysprep(job["mode"], "quit", str(folder / "unattend.xml"), quiet=True,
                        backup_root=folder / "BootBackups", expected_identifier=job["identifier"],
-                       record_directory=folder / "ExecutionRecords", require_multiboot=True, progress=progress)
+                       record_directory=folder / "ExecutionRecords", require_multiboot=require_multiboot, progress=progress,
+                       launcher_bundle=job.get("launcherBundle"))
+
+
+def deployment_confirmed(result):
+    if not isinstance(result, dict) or result.get("sysprepSucceeded") is not True:
+        return False
+    if result.get("bcdVerified") is True:
+        return True
+    return result.get("bcdRequired") is False and (result.get("backgroundEntryArmed") is True
+                                                   or result.get("credentialSealConfirmed") is True)
 
 
 def worker_main(*, power_action):
@@ -243,10 +270,11 @@ def worker_main(*, power_action):
                 return 0
             update("preflight_running")
             result = deployment_body(folder, job, update)
-            if (not isinstance(result, dict) or result.get("sysprepSucceeded") is not True
-                    or result.get("bcdVerified") is not True):
+            if not deployment_confirmed(result):
                 raise RuntimeError("未取得本次封装及引导核对通过结果，取消电源动作。")
-            update("bcd_verified", backupDirectory=result.get("backupDirectory"))
+            update("bcd_verified" if result.get("bcdVerified") else
+                   "setup_background_entry_armed" if result.get("backgroundEntryArmed") else "sealed",
+                   backupDirectory=result.get("backupDirectory"))
             if job["completionAction"] == "quit":
                 update("completed")
             else:

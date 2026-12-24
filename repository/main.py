@@ -15,7 +15,7 @@ from osdetect.edition import (
 from osdetect.profile import create_os_profile
 
 from sysprep.factory import AdapterFactory
-from sysprep.preflight import run_preflight, format_preflight_report
+from sysprep.preflight import run_preflight, format_preflight_report, failure_summary
 from sysprep.status import check_audit_mode
 from sysprep.wizard import collect_configuration
 from sysprep.config import SysprepConfig
@@ -43,6 +43,8 @@ def detect_system():
     context.family = detect_windows_family(
         context.build, context.product_name, context.is_server
     )
+    from osdetect.regional import read_regional_settings
+    context.regional_settings = read_regional_settings()
 
     if context.family in ("Windows 8", "Windows 8.1", "Windows 10", "Windows 11"):
         context.supports_wireless_oobe = True
@@ -80,7 +82,9 @@ def main(argv=None, display_version=VERSION):
     print(report)
     logger.info("\n%s", report)
 
-    config = SysprepConfig()
+    config = SysprepConfig.from_regional_settings(context.regional_settings)
+    for warning in context.regional_settings["warnings"]:
+        logger.warning("区域选项读取不完整：%s", warning)
     if interface == "gui":
         try:
             app = create_gui(
@@ -115,8 +119,10 @@ def execute_configuration(context, adapter, config):
         if not context.is_admin:
             raise PermissionError("正式封装需要管理员权限。")
         latest = run_preflight()
-        if not latest["passed"] or not check_audit_mode():
-            raise RuntimeError("正式封装前检查未通过，请确认审核模式与系统文件。")
+        if not latest["passed"]:
+            raise RuntimeError("正式封装前检查未通过。{}".format(failure_summary(latest)))
+        if not check_audit_mode():
+            raise RuntimeError("正式封装前检查未通过，请确认处于审核模式。")
     context.sysprep_config = config
     logger.info("向导配置完成，开始执行。")
     try:
@@ -141,7 +147,7 @@ def run_application(argv=None, display_version=None):
         from sysprep.log_collector import collect_sysprep_logs
         log_dir = collect_sysprep_logs()
         if log_dir:
-            print(f"Sysprep 日志已保存到桌面: {log_dir}")
+            print(f"Sysprep 日志已保存到: {log_dir}")
         else:
             print("未能收集 Sysprep 日志。")
 

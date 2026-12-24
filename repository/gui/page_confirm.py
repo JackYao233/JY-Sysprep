@@ -1,12 +1,12 @@
 import tkinter as tk
 
 from gui.base_page import BasePage
-from gui.styles import CARD_BG, TEXT, FONT_BODY, FONT_ACTION, PRIMARY, DANGER
+from gui.styles import CARD_BG, TEXT, FONT_BODY, FONT_BUTTON, FONT_ACTION, PRIMARY, DANGER
 from sysprep.wizard import format_configuration_summary
 
 
 class ConfirmPage(BasePage):
-    def __init__(self, parent, config, context, on_execute=None):
+    def __init__(self, parent, config, context, on_execute=None, on_save=None):
         super().__init__(parent, "确认执行", "核对配置后再执行；F8 可切换文本模式")
         self.config = config
         self.context = context
@@ -22,11 +22,16 @@ class ConfirmPage(BasePage):
         self.status = tk.StringVar()
         tk.Label(self, textvariable=self.status, justify="left", anchor="w",
                  font=FONT_BODY, bg=CARD_BG, wraplength=600).pack(fill="x", padx=24, pady=12)
+        actions = tk.Frame(self, bg=CARD_BG)
+        actions.pack(fill="x", padx=24, pady=(8, 20))
+        self.btn_save = tk.Button(actions, text="保存为配置方案…", font=FONT_BUTTON, command=on_save)
+        if on_save:
+            self.btn_save.pack(side="left")
         self.btn_execute = tk.Button(
-            self, font=FONT_ACTION, fg="white",
+            actions, font=FONT_ACTION, fg="white",
             relief="flat", cursor="hand2", padx=24, pady=8, command=self._on_execute,
         )
-        self.btn_execute.pack(anchor="e", padx=24, pady=(8, 20))
+        self.btn_execute.pack(side="right")
         self.refresh()
 
     def refresh(self):

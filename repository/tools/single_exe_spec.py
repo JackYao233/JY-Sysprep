@@ -4,6 +4,9 @@ import json
 import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(SPEC))
+BUILD_FOLDER = globals().get('BUILD_FOLDER', 'alpha05-single-c3')
+PACKAGE_NAME = globals().get('PACKAGE_NAME', 'JY Sysprep Alpha 0.5 Single Candidate 3 x64')
+PACKAGE_DOC = globals().get('PACKAGE_DOC', 'ALPHA-0.5-SINGLE-EXE.md')
 RUNTIME = os.path.join(BASE_DIR, 'build', 'vista-runtime', 'x64')
 with open(os.path.join(RUNTIME, 'runtime-manifest.json'), encoding='utf-8') as stream:
     runtime = json.load(stream)
@@ -21,17 +24,17 @@ for item in runtime['files']:
     runtime_files.append((item['file'], source, 'BINARY'))
 if len(runtime_files) != 41:
     raise RuntimeError('Incomplete runtime')
-datas = []
+datas = globals().get('EXTRA_DATAS', [])
 if not WORKER:
-    helper = os.path.join(BASE_DIR, 'build', 'alpha05-single-c3', 'worker', 'JY Sysprep Worker.exe')
+    helper = os.path.join(BASE_DIR, 'build', BUILD_FOLDER, 'worker', 'JY Sysprep Worker.exe')
     if not os.path.isfile(helper):
         raise RuntimeError('Build the windowless worker first')
     datas = [(helper, '.'),
              (os.path.join(BASE_DIR, 'licenses', 'third-party'), 'licenses'),
              (os.path.join(RUNTIME, 'runtime-manifest.json'), '.'),
-             (os.path.join(BASE_DIR, 'docs', 'ALPHA-0.5-SINGLE-EXE.md'), '.')]
+             (os.path.join(BASE_DIR, 'docs', PACKAGE_DOC), '.')] + list(globals().get('EXTRA_DATAS', []))
 a = Analysis(
-    [os.path.join(BASE_DIR, 'admin_worker_main.py' if WORKER else 'single_main.py')],
+    [os.path.join(BASE_DIR, globals().get('ENTRY_SCRIPT', 'admin_worker_main.py' if WORKER else 'single_main.py'))],
     pathex=[BASE_DIR], binaries=[], datas=datas,
     hiddenimports=['dataclasses'] if WORKER else ['dataclasses', 'gui.app', 'gui.diagnostics', 'tkinter'],
     hookspath=[], runtime_hooks=[], excludes=['tkinter'] if WORKER else [],
@@ -47,6 +50,7 @@ for name, source, kind in a.binaries:
 a.binaries += runtime_files
 pyz = PYZ(a.pure, a.zipped_data, cipher=None)
 exe = EXE(pyz, a.scripts, a.binaries, a.zipfiles, a.datas, [],
-          name='JY Sysprep Worker' if WORKER else 'JY Sysprep Alpha 0.5 Single Candidate 3 x64',
+          name=globals().get('EXE_NAME', 'JY Sysprep Worker' if WORKER else PACKAGE_NAME),
           debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
-          console=not WORKER)
+          console=not WORKER, uac_admin=globals().get('UAC_ADMIN', False),
+          icon=globals().get('ICON_FILE', None))

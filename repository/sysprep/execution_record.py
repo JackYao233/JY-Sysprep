@@ -4,6 +4,7 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+import time
 import uuid
 
 TERMINAL = {"completed", "power_command_accepted"}
@@ -13,13 +14,37 @@ def record_root():
     return Path(os.environ.get("PROGRAMDATA", r"C:\ProgramData")) / "JY Sysprep" / "ExecutionRecords"
 
 
+def _while_shared(operation, seconds=10.0, delay=0.05):
+    """Retry while another process has the record open.
+
+    The launcher polls status.json while the worker replaces it, and scanners
+    open new files. Windows refuses either side with a PermissionError for that
+    moment; it must never abort a seal.
+    """
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            return operation()
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(delay)
+
+
 def write_record(path, data):
     temporary = path.with_suffix(".tmp")
-    with temporary.open("w", encoding="utf-8") as stream:
-        json.dump(data, stream, ensure_ascii=False, indent=2)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(str(temporary), str(path))
+
+    def write():
+        with temporary.open("w", encoding="utf-8") as stream:
+            json.dump(data, stream, ensure_ascii=False, indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
+    _while_shared(write)
+    _while_shared(lambda: os.replace(str(temporary), str(path)))
+
+
+def read_record(path):
+    return json.loads(_while_shared(lambda: path.read_text(encoding="utf-8")))
 
 
 class ExecutionRecord:
@@ -111,12 +136,15 @@ def notify_interrupted():
               "sysprep_returned": "Sysprep 已返回，正在核对成功标记",
               "bcd_verifying": "正在核对或修复当前系统引导项",
               "bcd_verified": "引导项已核对，尚未提交完成动作",
+              "setup_background_entry_armed": "部署背景入口已写入，尚未提交完成动作",
+              "sealed": "Sysprep 已成功，尚未提交完成动作",
+              "answer_file_cleaned": "应答文件已处理，尚未提交完成动作",
               "power_requested": "正在提交关机或重启命令", "failed": "执行失败"}
     stage = data.get("failedStage", data.get("stage"))
-    message = ("上次多系统封装流程未记录完成，请勿直接重试封装或强制重启。\n\n"
+    message = ("上次封装流程未记录完成，请勿直接重试封装或强制重启。\n\n"
                "最后阶段：{}\n选择的完成动作：{}\n开始时间（UTC）：{}\n"
                "记录：{}\nBCD 备份：{}\n\n"
-               "Sysprep 可能已完成，但后续 BCD 核对或关机/重启尚未完成。"
+               "Sysprep 可能已完成，但后续核对、清理或关机/重启尚未完成。"
                "请保留现场并采集诊断日志。此提示不会执行修复或电源操作。"
                ).format(stages.get(stage, stage), data.get("completionAction"),
                         data.get("startedUtc"), path, data.get("backupDirectory"))

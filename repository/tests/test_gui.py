@@ -1,3 +1,9 @@
+"""Opens real windows, so it only runs on request, in a virtual machine.
+
+The callback is a Mock and can never seal anything, but a sealing question on
+the desktop of a real computer looks exactly like the real one.
+"""
+import os
 import time
 import threading
 from types import SimpleNamespace
@@ -13,6 +19,7 @@ except ImportError:
     tk = None
 
 
+@unittest.skipUnless(os.environ.get("JY_GUI_TESTS") == "1", "GUI tests run only in a VM (JY_GUI_TESTS=1)")
 @unittest.skipIf(tk is None, "Tkinter unavailable")
 class GuiTests(unittest.TestCase):
     def setUp(self):
@@ -32,6 +39,11 @@ class GuiTests(unittest.TestCase):
         )
         self.config = SysprepConfig()
         self.callback = Mock(return_value="test-output.xml")
+        # No test may ever put a real question or message on the screen.
+        for name, answer in (("askyesno", True), ("showinfo", None), ("showwarning", None), ("showerror", None)):
+            patcher = patch("gui.app.messagebox." + name, return_value=answer)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         with patch("gui.app.tk.Tk", side_effect=hidden_root):
             self.app = SysprepWizardApp(self.context, {"passed": True, "checks": []},
                                         self.config, self.callback)

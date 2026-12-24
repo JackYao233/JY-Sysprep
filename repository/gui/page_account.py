@@ -39,8 +39,9 @@ class AccountPage(BasePage):
         self.var_password = tk.StringVar(value=self.config.admin_password or "")
         self.entry_password = ttk.Entry(row2, textvariable=self.var_password, width=24, show="*")
         self.entry_password.pack(side="left", padx=(8, 0))
-        tk.Label(section, text="创建账户时，密码会以明文写入应答文件。", font=FONT_BODY,
-                 bg=CARD_BG, fg=TEXT).pack(anchor="w", pady=(8, 0))
+        tk.Label(section, text="创建账户时，密码会以明文写入应答文件，只有管理员可读取；封装成功后自动删除该文件。\n"
+                                "测试模式生成的文件不含真实密码。", font=FONT_BODY,
+                 bg=CARD_BG, fg=TEXT, justify="left", wraplength=600).pack(anchor="w", pady=(8, 0))
 
         auto_section = self.create_section(container, "自动登录")
         self.var_auto_logon = tk.BooleanVar(value=self.config.auto_logon)
@@ -59,6 +60,16 @@ class AccountPage(BasePage):
         self._toggle_fields()
         self._toggle_auto_logon()
 
+        profile_section = self.create_section(container, "新用户配置继承")
+        self.var_copy_profile = tk.BooleanVar(value=self.config.copy_profile)
+        ttk.Checkbutton(profile_section, text="将审核模式下 Administrator 的用户配置应用到新用户",
+                        variable=self.var_copy_profile).pack(anchor="w", pady=4)
+        ttk.Label(profile_section,
+                  text="应用到默认用户模板，供后续新建用户继承；不要求在此创建账户。\n"
+                       "使用审核模式内置 Administrator 配置。开始菜单和默认应用关联不保证继承。\n"
+                       "Windows 11 自动处理已识别的空任务栏；非空或未知格式的固定项暂不保证继承。",
+                  wraplength=620).pack(anchor="w", pady=(4, 0))
+
     def _toggle_fields(self):
         state = "normal" if self.var_create_admin.get() else "disabled"
         self.entry_username.configure(state=state)
@@ -73,6 +84,7 @@ class AccountPage(BasePage):
         self.entry_count.configure(state=state)
 
     def collect(self):
+        self.config.copy_profile = self.var_copy_profile.get()
         if self.var_create_admin.get():
             username = self.var_username.get().strip()
             password = self.var_password.get()
