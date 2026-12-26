@@ -6,6 +6,17 @@ Alpha 0.6 checks the system before sealing, saves and loads your settings, and n
 
 **If you created accounts with Alpha 0.5:** the answer file, including the plain-text password, can remain at `C:\Windows\System32\Sysprep\unattend.xml` on deployed systems, where standard users may be able to read it. Delete that file and change the password.
 
+## Known problems
+
+Added on 2026-12-26. Both are about the **default wallpaper** option. Systems sealed without a default wallpaper are not affected.
+
+- **Windows Vista and Server 2008: do not select a default wallpaper.** Sealing succeeds, but the deployed system stops at its first start with an answer file error and cannot be used. If you have already sealed such a system, go back to your snapshot or backup and seal it again without a default wallpaper.
+- **Windows 8 and later, and the matching Server versions:** there is no error, but new users see the picture that comes with Windows instead of yours. This happens while the option on page 5 that applies the Administrator profile to new users is selected, which is the default. We saw it on Windows 8.1 and 11 25H2 and expect the same on the others, because the cause is the same. On Windows 11 25H2 the picture appeared when we cleared that option.
+
+Windows 7 and Server 2008 R2 are not affected. If you load saved settings, check that no default wallpaper is selected in them. There is no corrected version of Alpha 0.6 yet.
+
+## What is in Alpha 0.6
+
 - **Readiness checks (read-only):** BitLocker, pending restarts and updates, apps installed for one user only, upgraded installations, activation rearm count, domain membership and EFS.
 - **Saved settings:** save the wizard's settings to a file and load them later. Passwords are never saved.
 - **Passwords:** the answer file is readable by administrators only and is deleted after a successful seal once Windows has taken its own copy.

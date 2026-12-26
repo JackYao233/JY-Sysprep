@@ -20,10 +20,14 @@ Alpha 0.6 新增封装前体检、配置方案的保存和导入，并且不再�
 
 **从 Alpha 0.5 升级？** 请先看[发布说明](docs/RELEASE-NOTES-Alpha-0.6.zh-CN.md)，用 0.5 创建过账户的尤其要看。
 
+> **Known problem: leave the default wallpaper empty.** On **Windows Vista and Server 2008**, a system sealed with a default wallpaper **does not start** after deployment. On Windows 8 and later the wallpaper is not shown with the default settings. Without a default wallpaper nothing is affected. [Details](docs/RELEASE-NOTES-Alpha-0.6.en.md#known-problems)
+>
+> **已知问题：请不要设置默认壁纸。** 在 **Vista 和 Server 2008** 上，选了默认壁纸再封装，部署后的系统**无法启动**。Windows 8 以后的系统在默认设置下不显示这张壁纸。不选默认壁纸就不受影响。[详细说明](docs/RELEASE-NOTES-Alpha-0.6.zh-CN.md#已知问题)
+
 - Read-only readiness checks before sealing: BitLocker, pending updates, apps installed for one user only, upgraded installations and more. / 封装前体检：BitLocker、更新、应用包、升级安装等，只检查，不修改系统。
 - Save the wizard's settings to a file and load them later; passwords are never saved. / 保存和导入配置方案，不保存密码。
 - The answer file is readable by administrators only. When an account is created, it is deleted after a successful seal. / 应答文件只有管理员可读；创建账户时，封装成功后会删除。
-- Optional pictures: deployment background and default wallpaper. / 可选图片：部署背景、默认壁纸。
+- Optional pictures: deployment background and default wallpaper (see the known problem above). / 可选图片：部署背景、默认壁纸（见上面的已知问题）。
 - Turn off Windows Spotlight, remove default taskbar pins (Windows 11), copy the Administrator profile to new users. / 关闭聚焦、清理任务栏默认固定项（Windows 11）、复制配置文件。
 - Language, region, input method and time zone are listed from the target system. / 语言、区域、输入法和时区从目标系统读取。
 - Six-step GUI; press **F8** to switch to the text interface. / 六步图形向导，F8 切换文本模式。
