@@ -96,3 +96,28 @@ html[lang="en"] .preparation-title>span{display:block}
 
 .inline-source.evidence-link{color:var(--blue);font-weight:650;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .inline-source.evidence-link:hover,.inline-source.evidence-link:focus-visible{text-decoration-thickness:2px}
+
+/* Release history and VM screenshots */
+.release-link{display:inline-block;color:var(--blue);font-weight:600;text-underline-offset:4px}
+.release-link:hover{text-decoration:underline}
+.download-options-inner .release-link{display:block;padding:8px 12px;font-size:14px;border-bottom:1px solid var(--line)}
+.release-warning{margin:22px 0 32px;padding:20px 24px;background:var(--soft);border-left:4px solid #e69b32;border-radius:0 12px 12px 0}
+.release-warning strong{font-size:18px;color:var(--ink)}
+.previews{border-top:1px solid var(--line)}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;margin:32px 0 22px}
+.shots figure{margin:0}
+.shot{display:block;aspect-ratio:820/642;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:var(--soft)}
+.shot img{display:block;width:124.88%;max-width:none;height:auto;transform:translate(-10.74%,-6.51%)}
+.shot:hover{border-color:var(--blue)}
+.shots h3,.releases h3{font-size:21px;line-height:1.45;margin:22px 0 8px}
+.previews p,.releases section p,.release-warning p{color:var(--body-copy);font-size:16px;line-height:1.85;margin:8px 0}
+.releases section{display:grid;grid-template-columns:30% minmax(0,1fr);gap:32px;padding:52px 0;border-top:1px solid var(--line)}
+.releases h2{font-size:clamp(26px,3vw,36px);line-height:1.25;margin:0 0 12px}
+.releases section div>:first-child{margin-top:0}
+.releases code{overflow-wrap:anywhere;color:var(--blue)}
+.nav nav.open{flex-wrap:wrap}
+@media(min-width:781px) and (max-width:980px){.nav nav{gap:15px;font-size:13px}.nav{gap:16px}.nav nav .github-link{display:none}}
+@media(max-width:760px){.shots,.releases section{grid-template-columns:1fr;gap:24px}.releases section{padding:32px 0}.release-warning{padding:16px}.shots h3{margin-top:14px}}
+
+@media(min-width:521px) and (max-width:720px){.nav{gap:9px}.nav nav{gap:10px;font-size:11px}.nav .brand{font-size:16px;gap:5px}.nav.wrap{width:calc(100% - 24px)}}
+@media(min-width:521px) and (max-width:640px){.nav nav{flex-wrap:wrap;row-gap:2px;justify-content:center}}

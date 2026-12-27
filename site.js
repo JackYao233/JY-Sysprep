@@ -95,12 +95,15 @@
       link.setAttribute('href', href.split(/[?#]/)[0] + target.search + target.hash);
     });
     document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
-    document.title = document.querySelector('title').dataset.page === 'download'
+    const page = document.querySelector('title').dataset.page;
+    document.title = page === 'legacy' ? 'JY Sysprep Legacy' : page === 'changelog'
+      ? (language === 'zh' ? 'JY Sysprep · 版本日志' : 'JY Sysprep · Changelog')
+      : page === 'download'
       ? (language === 'zh' ? 'JY Sysprep · 下载' : 'JY Sysprep · Downloads')
       : language === 'zh' ? 'JY Sysprep · 把 Windows 封装变简单' : 'JY Sysprep · Windows preparation, made clearer';
     languageButton.textContent = language === 'zh' ? 'EN' : '中文';
     languageButton.setAttribute('aria-label', language === 'zh' ? 'Switch to English' : '切换到中文');
-    copyStatus.textContent = '';
+    if (copyStatus) copyStatus.textContent = '';
     try { localStorage.setItem(languageKey, language); } catch {}
   };
   applyLanguage();
@@ -139,7 +142,7 @@
       tabs[next].focus();
     });
   });
-  document.querySelector('#copy-checksum').addEventListener('click', async () => {
+  document.querySelector('#copy-checksum')?.addEventListener('click', async () => {
     const checksum = document.querySelector('#checksum');
     try {
       if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');

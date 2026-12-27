@@ -7,8 +7,8 @@
   <meta name="description" content="JY Sysprep：轻巧的 Windows 系统封装工具。GUI 与 TUI 双模式，单个 x64 EXE，支持已验证的 Windows Vista 至 11 及 Server 2008 至 2025 系列。">
   <title>JY Sysprep · 把 Windows 封装变简单</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=23">
-  <script src="./site.js?v=9" defer></script>
+  <link rel="stylesheet" href="./style.css?v=25">
+  <script src="./site.js?v=10" defer></script>
   <link rel="stylesheet" href="./theme.css?v=1">
   <script src="./theme.js?v=1"></script>
 </head>
@@ -23,6 +23,8 @@
         <a href="#compatibility" data-zh="兼容系统" data-en="Compatibility">兼容系统</a>
         <a href="#start" data-zh="开始使用" data-en="Get started">开始使用</a>
         <a href="./download.html" data-zh="下载" data-en="Download">下载</a>
+        <a href="./legacy.html">Legacy</a>
+        <a href="./changelog.html" data-zh="版本日志" data-en="Changelog">版本日志</a>
         <a href="https://github.com/JackYao233/JY-Sysprep" class="github-link">GitHub <span aria-hidden="true">↗</span></a>
       </nav>
       <button id="language" class="language" aria-label="Switch to English">EN</button>
@@ -37,7 +39,7 @@
         <div class="hero-actions">
           <div class="download-picker">
           <a href="./download.html" class="button primary" data-download-toggle aria-expanded="false" aria-controls="download-options-0"><span aria-hidden="true">↓</span> <span data-zh="下载" data-en="Download">下载</span><span aria-hidden="true">⌄</span></a>
-          <div class="download-options" id="download-options-0" hidden><div class="download-options-inner">
+          <div class="download-options" id="download-options-0" hidden><div class="download-options-inner"><a href="./changelog.html#wallpaper" class="release-link" data-zh="默认壁纸风险与使用建议" data-en="Default wallpaper risks and guidance">默认壁纸风险与使用建议</a>
             <a href="https://github.com/JackYao233/JY-Sysprep/releases/download/Alpha_0.6/JY.Sysprep.Alpha.0.6.x64.exe" class="download-option"><span><strong>x64</strong></span><span class="download-option-note">Alpha 0.6 ↓</span></a>
             <button type="button" class="download-option" disabled><span><strong>ARM64</strong><span>Windows on ARM</span></span><span class="download-option-note" data-zh="尚未发布" data-en="Not yet released">尚未发布</span></button>
           </div></div>
@@ -82,13 +84,16 @@
 
 
 <section id="advantages" class="section wrap advantages-section" aria-labelledby="advantages-title">
-      <div class="section-heading"><h2 id="advantages-title" data-zh="为什么要选JY Sysprep" data-en="Why JY Syeprep">为什么要选JY Sysprep</h2></div>
+      <div class="section-heading"><h2 id="advantages-title" data-zh="为什么要选JY Sysprep" data-en="Why JY Sysprep">为什么要选JY Sysprep</h2></div>
       <div class="features-grid">
         <article class="advantage-card"><h3><button type="button" class="advantage-trigger" aria-haspopup="dialog" aria-controls="advantage-dialog"><img class="advantage-image" src="./images/no-bundles.png" width="1653" height="952" alt="" loading="lazy"><span class="advantage-title" data-zh="无捆绑" data-en="No bundled extras">无捆绑</span><span class="advantage-more"><span class="advantage-more-arrow" aria-hidden="true">→</span><span data-zh="了解更多" data-en="Learn more">了解更多</span></span></button></h3></article>
         <article class="advantage-card"><h3><button type="button" class="advantage-trigger" aria-haspopup="dialog" aria-controls="advantage-dialog"><img class="advantage-image" src="./images/easy-to-use-sunglasses.png" width="1654" height="951" alt="" loading="lazy"><span class="advantage-title" data-zh="易上手" data-en="Easy to use">易上手</span><span class="advantage-more"><span class="advantage-more-arrow" aria-hidden="true">→</span><span data-zh="了解更多" data-en="Learn more">了解更多</span></span></button></h3></article>
       </div>
     </section>
 
+<section class="wrap section previews"><h2>Alpha 0.6</h2><p data-zh="Windows 11 虚拟机实拍 · Preview 20，点击截图查看原图。" data-en="Captured in a Windows 11 VM with Preview 20. Select a screenshot for the full image.">Windows 11 虚拟机实拍 · Preview 20，点击截图查看原图。</p><div class="shots"><figure><a class="shot" href="./images/alpha06-checks.png"><img src="./images/alpha06-checks.png" alt="JY Sysprep · 封装前，先做一次只读检查 / Check the system before sealing" width="1024" height="768" loading="lazy"></a><figcaption><h3 data-zh="封装前，先做一次只读检查" data-en="Check the system before sealing">封装前，先做一次只读检查</h3><p data-zh="查看 BitLocker 状态、未完成的更新和仅为部分用户安装的应用。检查过程不会更改系统设置。" data-en="Check BitLocker, pending updates and per-user apps without changing system settings.">查看 BitLocker 状态、未完成的更新和仅为部分用户安装的应用。检查过程不会更改系统设置。</p></figcaption></figure>
+<figure><a class="shot" href="./images/alpha06-basic.png"><img src="./images/alpha06-basic.png" alt="JY Sysprep · 保存方案，下次直接导入 / Save settings for the next build" width="1024" height="768" loading="lazy"></a><figcaption><h3 data-zh="保存方案，下次直接导入" data-en="Save settings for the next build">保存方案，下次直接导入</h3><p data-zh="在最后一步保存配置方案，下次从基本设置页导入。方案不保存账户密码。" data-en="Save a profile on the final step and import it from Basic Settings next time. Account passwords stay out of the file.">在最后一步保存配置方案，下次从基本设置页导入。方案不保存账户密码。</p></figcaption></figure>
+</div><a href="./changelog.html#preview" class="release-link" data-zh="查看 Alpha 0.7 开发进展" data-en="See what’s in development for Alpha 0.7">查看 Alpha 0.7 开发进展</a></section>
     <section id="compatibility" class="compatibility section" aria-labelledby="compatibility-title">
       <div class="wrap compatibility-section-heading"><h2 id="compatibility-title" data-zh="版本支持" data-en="Supported versions">版本支持</h2></div>
       <div class="wrap compatibility-layout">
@@ -119,12 +124,12 @@
     <section id="download" class="wrap download-section">
       <div class="download-card"><div class="download-intro"><span class="eyebrow light" data-zh="轻装出发" data-en="A lighter download">轻装出发</span><h2>JY Sysprep<br>Alpha 0.6</h2><p data-zh="一个文件，准备就绪。" data-en="One file. Ready to prepare.">一个文件，准备就绪。</p><div class="release-facts"><span>Windows x64</span><span>16.3 MB</span><span>Pre-release</span></div><div class="download-picker">
           <a href="./download.html" class="button white" data-download-toggle aria-expanded="false" aria-controls="download-options-1"><span aria-hidden="true">↓</span> <span data-zh="下载" data-en="Download">下载</span><span aria-hidden="true">⌄</span></a>
-          <div class="download-options" id="download-options-1" hidden><div class="download-options-inner">
+          <div class="download-options" id="download-options-1" hidden><div class="download-options-inner"><a href="./changelog.html#wallpaper" class="release-link" data-zh="默认壁纸风险与使用建议" data-en="Default wallpaper risks and guidance">默认壁纸风险与使用建议</a>
             <a href="https://github.com/JackYao233/JY-Sysprep/releases/download/Alpha_0.6/JY.Sysprep.Alpha.0.6.x64.exe" class="download-option"><span><strong>x64</strong></span><span class="download-option-note">Alpha 0.6 ↓</span></a>
             <button type="button" class="download-option" disabled><span><strong>ARM64</strong><span>Windows on ARM</span></span><span class="download-option-note" data-zh="尚未发布" data-en="Not yet released">尚未发布</span></button>
           </div></div>
         </div></div>
-      <div class="download-details"><h3 data-zh="小了约 68%，功能继续保留。" data-en="About 68% smaller. Still fully equipped.">小了约 68%，功能继续保留。</h3><p data-zh="与先前 50.7 MB 的统一候选 ZIP 相比，单 EXE 内置运行环境，启动时自动释放资源；无需安装 Python 或 VMware Tools。" data-en="Compared with the earlier 50.7 MB unified candidate ZIP. The single EXE bundles its runtime and extracts resources at startup. No Python or VMware Tools installation is required.">与先前 50.7 MB 的统一候选 ZIP 相比，单 EXE 内置运行环境，启动时自动释放资源；无需安装 Python 或 VMware Tools。</p><div class="checksum-heading"><span>SHA256</span><button id="copy-checksum" data-zh="复制校验值" data-en="Copy checksum">复制校验值</button></div><code id="checksum">7A62C69C227E3190610F5903C7F80C0046CB778980E4CC2A1F2C1558A3063272</code><span id="copy-status" role="status" aria-live="polite"></span><div class="download-links"><a href="https://github.com/JackYao233/JY-Sysprep/releases/tag/Alpha_0.6" data-zh="发布说明 ↗" data-en="Release notes ↗">发布说明 ↗</a><a href="https://github.com/JackYao233/JY-Sysprep/releases/download/Alpha_0.6/JY.Sysprep.Alpha.0.6.x64.exe.sha256" data-zh="下载校验文件 ↓" data-en="Checksum file ↓">下载校验文件 ↓</a></div><p class="version-note" data-zh="用 Alpha 0.5 创建过账户的，请先看发布说明。" data-en="If you created accounts with Alpha 0.5, read the release notes first.">用 Alpha 0.5 创建过账户的，请先看发布说明。</p></div></div>
+      <div class="download-details"><h3 data-zh="让新用户沿用熟悉的设置" data-en="Give new users a familiar desktop">让新用户沿用熟悉的设置</h3><p data-zh="在审核模式下配置好 Administrator 的桌面，再选择将用户配置复制给新用户。使用默认壁纸前，请先查看已知问题。" data-en="Set up the Administrator desktop in Audit Mode and copy the profile to new users. Check the known issues before choosing a default wallpaper.">在审核模式下配置好 Administrator 的桌面，再选择将用户配置复制给新用户。使用默认壁纸前，请先查看已知问题。</p><div class="checksum-heading"><span>SHA256</span><button id="copy-checksum" data-zh="复制校验值" data-en="Copy checksum">复制校验值</button></div><code id="checksum">7A62C69C227E3190610F5903C7F80C0046CB778980E4CC2A1F2C1558A3063272</code><span id="copy-status" role="status" aria-live="polite"></span><div class="download-links"><a href="https://github.com/JackYao233/JY-Sysprep/releases/tag/Alpha_0.6" data-zh="发布说明 ↗" data-en="Release notes ↗">发布说明 ↗</a><a href="https://github.com/JackYao233/JY-Sysprep/releases/download/Alpha_0.6/JY.Sysprep.Alpha.0.6.x64.exe.sha256" data-zh="下载校验文件 ↓" data-en="Checksum file ↓">下载校验文件 ↓</a></div><p class="version-note" data-zh="用 Alpha 0.5 创建过账户的，请先看发布说明。" data-en="If you created accounts with Alpha 0.5, read the release notes first.">用 Alpha 0.5 创建过账户的，请先看发布说明。</p></div></div>
     </section>
 
     <section class="section wrap faq-section"><div class="section-heading"><span class="eyebrow" data-zh="再了解一点" data-en="A few useful details">再了解一点</span><h2 data-zh="常见问题" data-en="Common questions">常见问题</h2></div><div class="faq-list">
@@ -142,7 +147,7 @@
       <div data-advantage-content="no-bundles" hidden>
         <p data-zh="想封装一个干净的系统，却可能被工具暗中改了设置。关掉捆绑选项，也未必能避开这些问题。" data-en="You want a clean Windows image, yet a tool may change settings behind your back. Turning off bundled extras may not be enough.">想封装一个干净的系统，却可能被工具暗中改了设置。关掉捆绑选项，也未必能避开这些问题。</p>
         <p><a class="inline-source evidence-link" href="https://www.bilibili.com/opus/1269764556623708167" target="_blank" rel="noopener noreferrer" data-zh="据火绒安全分析" data-en="According to Huorong Security’s analysis">据火绒安全分析</a><span data-zh="，" data-en=", ">，</span><a class="inline-source evidence-link" href="https://www.52pojie.cn/thread-1455126-1-1.html" target="_blank" rel="noopener noreferrer" data-zh="某封装工具" data-en="a preparation tool">某封装工具</a><span data-zh="在普通封装模式下，即使未勾选附加组件，仍会在系统部署后修改浏览器主页并安装推广扩展，且未提供关闭或卸载选项。相关行为与封装模式有关，“防流氓／大客户”模式的封装产物未出现上述行为。" data-en=" modifies browser homepages and installs a promotional extension after deployment in its standard preparation mode, even with no optional components selected, without offering a disable or uninstall option. Huorong did not observe these behaviors in images produced using the tool’s anti-bundling / enterprise-client modes.">在普通封装模式下，即使未勾选附加组件，仍会在系统部署后修改浏览器主页并安装推广扩展，且未提供关闭或卸载选项。相关行为与封装模式有关，“防流氓／大客户”模式的封装产物未出现上述行为。</span></p>
-        <p><a class="inline-source evidence-link" href="./investigation.html" data-investigation-link target="_blank" rel="noopener noreferrer" data-zh="另一款软件" data-en="Another application">另一款软件</a><span data-zh="，在简介中写明专业版“0 广告、0 推广”，需 VIP 权限下载使用。" data-en=" states that its professional edition has no ads or promotions and requires VIP access to download.">，在简介中写明专业版“0 广告、0 推广”，需 VIP 权限下载使用。</span><span data-zh="我们的离线静态分析发现，其代码中存在浏览器主页修改及下载、运行外部文件的流程，并与 VIP 免广告状态联动。由于没有访问下载服务器或运行样本，尚不清楚实际会下载哪些文件、安装哪些软件。" data-en=" Our offline static analysis found browser homepage modification and external file download-and-execution flows linked to VIP ad-free status. We did not contact the download server or run the sample, so the actual files and software remain unknown.">我们的离线静态分析发现，其代码中存在浏览器主页修改及下载、运行外部文件的流程，并与 VIP 免广告状态联动。由于没有访问下载服务器或运行样本，尚不清楚实际会下载哪些文件、安装哪些软件。</span></p>
+        <p><a class="inline-source evidence-link" href="./investigation.html" data-investigation-link target="_blank" rel="noopener noreferrer" data-zh="另一款软件" data-en="Another application">另一款软件</a><span data-zh="，在简介中写明专业版“0 广告、0 推广”，需 VIP 权限下载使用。" data-en=" states that its professional edition has no ads or promotions and requires VIP access to download.">，在简介中写明专业版“0 广告、0 推广”，需 VIP 权限下载使用。</span><span data-zh="我们在虚拟机中进行了四次验证，确认该软件会修改 Edge 启动页。使用中国大陆 IP 测试时，服务器首先下发了 2345 加速浏览器安装程序。下载中途被打断，安装程序没有运行。" data-en=" Across four virtual machine tests, we confirmed that the software changed the Edge startup page. With a mainland China IP address, the server first sent the 2345 Accelerated Browser installer. The download was interrupted and the installer never ran.">我们在虚拟机中进行了四次验证，确认该软件会修改 Edge 启动页。使用中国大陆 IP 测试时，服务器首先下发了 2345 加速浏览器安装程序。下载中途被打断，安装程序没有运行。</span></p>
         <p data-zh="JY Sysprep 不塞软件，不加推广。源码公开，让封装过程里的操作有据可查。" data-en="JY Sysprep adds no bundled software or promotions. Its source is open so you can inspect the preparation workflow.">JY Sysprep 不塞软件，不加推广。源码公开，让封装过程里的操作有据可查。</p>
       </div>
       <div data-advantage-content="easy-to-use" hidden>
